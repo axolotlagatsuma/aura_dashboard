@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arch Linux System Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="container">
+    <header>
+        <h1>Arch Linux System Dashboard</h1>
+        <div id="controls">
+            <button id="toggle-view">Toggle View</button>
+            <select id="shader-select">
+                <option value="waves">Wave Shader</option>
+                <option value="plasma">Plasma</option>
+                <option value="particles">Particles</option>
+            </select>
+        </div>
+    </header>
+
+    <div id="content">
+        <div id="info-panel">
+            <div class="stat">
+                <h3>Uptime</h3>
+                <p id="uptime">--</p>
+            </div>
+            <div class="stat">
+                <h3>CPU Usage</h3>
+                <p id="cpu">--%</p>
+            </div>
+            <div class="stat">
+                <h3>Memory Usage</h3>
+                <p id="memory">--%</p>
+            </div>
+            <div class="stat">
+                <h3>Disk Usage</h3>
+                <p id="disk">--%</p>
+            </div>
+            <div class="stat">
+                <h3>Kernel</h3>
+                <p id="kernel">--</p>
+            </div>
+            <div class="stat">
+                <h3>Packages</h3>
+                <p id="packages">--</p>
+            </div>
+        </div>
+
+        <div id="visualization">
+            <canvas id="shader-canvas"></canvas>
+            <div id="services-container">
+                <h3>Running Services</h3>
+                <ul id="services-list"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>
