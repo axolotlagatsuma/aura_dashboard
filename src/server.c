@@ -41,13 +41,13 @@ static char* get_web_path(const char *filename) {
     return full_path;
 }
 
-static int serve_api_stats(struct MHD_Connection *connection) {
+static enum MHD_Result serve_api_stats(struct MHD_Connection *connection) {
     char *json = get_system_info_json();
     if (json == NULL) {
         const char *error = "{\"error\":\"Failed to get system info\"}";
         struct MHD_Response *response = MHD_create_response_from_buffer(
             strlen(error), (void*)error, MHD_RESPMEM_PERSISTENT);
-        int ret = MHD_queue_response(connection, MHD_HTTP_INTERNAL_SERVER_ERROR, response);
+        enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_INTERNAL_SERVER_ERROR, response);
         MHD_destroy_response(response);
         return ret;
     }
@@ -56,13 +56,13 @@ static int serve_api_stats(struct MHD_Connection *connection) {
         strlen(json), (void*)json, MHD_RESPMEM_MUST_FREE);
     MHD_add_response_header(response, "Content-Type", "application/json");
     MHD_add_response_header(response, "Access-Control-Allow-Origin", "*");
-    int ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
+    enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
     MHD_destroy_response(response);
 
     return ret;
 }
 
-static int serve_file(struct MHD_Connection *connection, const char *filename, const char *content_type) {
+static enum MHD_Result serve_file(struct MHD_Connection *connection, const char *filename, const char *content_type) {
     char *full_path = get_web_path(filename);
     printf("Trying to serve: %s\n", full_path);
 
@@ -88,13 +88,13 @@ static int serve_file(struct MHD_Connection *connection, const char *filename, c
     struct MHD_Response *response = MHD_create_response_from_buffer(
         size, buffer, MHD_RESPMEM_MUST_FREE);
     MHD_add_response_header(response, "Content-Type", content_type);
-    int ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
+    enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
     MHD_destroy_response(response);
 
     return ret;
 }
 
-static int request_handler(void *cls, struct MHD_Connection *connection,
+static enum MHD_Result request_handler(void *cls, struct MHD_Connection *connection,
                           const char *url, const char *method,
                           const char *version, const char *upload_data,
                           size_t *upload_data_size, void **con_cls) {
@@ -118,7 +118,7 @@ static int request_handler(void *cls, struct MHD_Connection *connection,
     const char *error = "404 Not Found";
     struct MHD_Response *response = MHD_create_response_from_buffer(
         strlen(error), (void*)error, MHD_RESPMEM_PERSISTENT);
-    int ret = MHD_queue_response(connection, MHD_HTTP_NOT_FOUND, response);
+    enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_NOT_FOUND, response);
     MHD_destroy_response(response);
     return ret;
 }
