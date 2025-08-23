@@ -10,7 +10,7 @@
 
 // Get the absolute path to the web directory
 static char* get_web_path(const char *filename) {
-    static char web_path[PATH_MAX];
+    static char base_path[PATH_MAX];
     static int initialized = 0;
 
     if (!initialized) {
@@ -23,33 +23,31 @@ static char* get_web_path(const char *filename) {
             char *last_slash = strrchr(exe_path, '/');
             if (last_slash) {
                 *last_slash = '\0';
-                snprintf(web_path, sizeof(web_path), "%s/web%s", exe_path, filename);
-                initialized = 1;
-                return web_path;
+                snprintf(base_path, sizeof(base_path), "%s/web", exe_path);
+            } else {
+                snprintf(base_path, sizeof(base_path), "./web");
             }
+        } else {
+            // Fallback: use current directory
+            snprintf(base_path, sizeof(base_path), "./web");
         }
-
-        // Fallback: use current directory
-        snprintf(web_path, sizeof(web_path), "./web%s", filename);
         initialized = 1;
-    } else {
-        // Reuse the base path but change the filename
-        char *last_slash = strrchr(web_path, '/');
-        if (last_slash) {
-            snprintf(last_slash, sizeof(web_path) - (last_slash - web_path), "%s", filename);
-        }
     }
 
-    return web_path;
+    // Build the full path
+    static char full_path[PATH_MAX];
+    snprintf(full_path, sizeof(full_path), "%s%s", base_path, filename);
+
+    return full_path;
 }
 
-static enum MHD_Result serve_api_stats(struct MHD_Connection *connection) {
+static int serve_api_stats(struct MHD_Connection *connection) {
     char *json = get_system_info_json();
     if (json == NULL) {
         const char *error = "{\"error\":\"Failed to get system info\"}";
         struct MHD_Response *response = MHD_create_response_from_buffer(
             strlen(error), (void*)error, MHD_RESPMEM_PERSISTENT);
-        enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_INTERNAL_SERVER_ERROR, response);
+        int ret = MHD_queue_response(connection, MHD_HTTP_INTERNAL_SERVER_ERROR, response);
         MHD_destroy_response(response);
         return ret;
     }
@@ -58,14 +56,16 @@ static enum MHD_Result serve_api_stats(struct MHD_Connection *connection) {
         strlen(json), (void*)json, MHD_RESPMEM_MUST_FREE);
     MHD_add_response_header(response, "Content-Type", "application/json");
     MHD_add_response_header(response, "Access-Control-Allow-Origin", "*");
-    enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
+    int ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
     MHD_destroy_response(response);
 
     return ret;
 }
 
-static enum MHD_Result serve_file(struct MHD_Connection *connection, const char *filename, const char *content_type) {
+static int serve_file(struct MHD_Connection *connection, const char *filename, const char *content_type) {
     char *full_path = get_web_path(filename);
+    printf("Trying to serve: %s\n", full_path);
+
     FILE *file = fopen(full_path, "rb");
     if (!file) {
         printf("File not found: %s\n", full_path);
@@ -88,13 +88,13 @@ static enum MHD_Result serve_file(struct MHD_Connection *connection, const char 
     struct MHD_Response *response = MHD_create_response_from_buffer(
         size, buffer, MHD_RESPMEM_MUST_FREE);
     MHD_add_response_header(response, "Content-Type", content_type);
-    enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
+    int ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
     MHD_destroy_response(response);
 
     return ret;
 }
 
-static enum MHD_Result request_handler(void *cls, struct MHD_Connection *connection,
+static int request_handler(void *cls, struct MHD_Connection *connection,
                           const char *url, const char *method,
                           const char *version, const char *upload_data,
                           size_t *upload_data_size, void **con_cls) {
@@ -118,13 +118,18 @@ static enum MHD_Result request_handler(void *cls, struct MHD_Connection *connect
     const char *error = "404 Not Found";
     struct MHD_Response *response = MHD_create_response_from_buffer(
         strlen(error), (void*)error, MHD_RESPMEM_PERSISTENT);
-    enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_NOT_FOUND, response);
+    int ret = MHD_queue_response(connection, MHD_HTTP_NOT_FOUND, response);
     MHD_destroy_response(response);
     return ret;
 }
 
 int main() {
     struct MHD_Daemon *daemon;
+
+    // First, let's check if web files exist
+    printf("Checking web files...\n");
+    printf("Index.html exists: %s\n", access(get_web_path("/index.html"), F_OK) == 0 ? "Yes" : "No");
+    printf("Shaders dir exists: %s\n", access(get_web_path("/shaders"), F_OK) == 0 ? "Yes" : "No");
 
     daemon = MHD_start_daemon(MHD_USE_SELECT_INTERNALLY, PORT, NULL, NULL,
                              &request_handler, NULL, MHD_OPTION_END);
@@ -134,6 +139,7 @@ int main() {
     }
 
     printf("Server running on http://localhost:%d\n", PORT);
+    printf("Web root: %s\n", get_web_path(""));
     printf("Press Enter to stop the server...\n");
     getchar();
 
