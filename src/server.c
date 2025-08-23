@@ -232,7 +232,7 @@ static enum MHD_Result request_handler(void *cls, struct MHD_Connection *connect
 
 int main(void) {
     printf("Checking web files...\n");
-    printf("Index.html exists: %s\n", access(get_web_path("/index.html"), F_Ok) == 0 ? "Yes" : "No");
+    printf("Index.html exists: %s\n", access(get_web_path("/index.html"), F_OK) == 0 ? "Yes" : "No");
     printf("Shaders dir exists: %s\n", access(get_web_path("/shaders"), F_OK) == 0 ? "Yes" : "No");
 
     struct MHD_Daemon *daemon = MHD_start_daemon(
